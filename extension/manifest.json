@@ -13,7 +13,7 @@
   },
   "manifest_version": 3,
   "name": "Chatgpt for Chromium",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA550W5EwvNmoft0EJ6QmFq6AioCz5CPnnIQgieKf9DOfg3eZ3jLB/4re7TP7YGGt/5rDV3Xggbb4sSaajSUX4nVWACPqkouvoTTa9XIgJM+ZvgnAcFFbniWgldB7UczUNcRzM/f1+FLnxSyp1U3yuJ2rmkJ+JvDDndI3FhQT7deuO1WOJgJMTmcNdDW8RPZS7BK6zuKXdI/NQ7zXgsBjVkLEerQhNPeEphIZMZyufSFP0hbKACid1dplmyyICKW84ja9v0nxlqJbPHTbTqI58zMmVBwPCdUUsVR/MgQudcEPYy+09iyximsq5c8KvZpPYzsSRfuFQua2gBkHXs2in8QIDAQAB",
   "permissions": [
     "activeTab",

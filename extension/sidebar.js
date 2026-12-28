@@ -19,6 +19,7 @@ async function panelAction(msg){
   const win=msg.windowId;
   if(!Number.isInteger(win))throw Error('Fenêtre indisponible');
   const [active]=await chrome.tabs.query({windowId:win,active:true});
+  if(msg.op==='status')await syncGroups();
   const group=workGroups.get(win);
   const tabs=[];
   for(const [id,site] of shared){

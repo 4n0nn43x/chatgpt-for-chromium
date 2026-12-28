@@ -16,6 +16,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
   if self.path=='/workspace':
    self.wfile.write(f"""<button onclick="document.title=event.isTrusted?'native':'synthetic'">Check</button>
     <iframe src="http://localhost:{server.server_port}/application"></iframe>
+    <a target="_blank" rel="noopener" href="/application">Apply now</a>
     <script>console.error("work-test token=do-not-keep");fetch('/pixel?private=hidden')</script>""".encode())
    return
   if self.path=='/application':
@@ -161,6 +162,19 @@ with tempfile.TemporaryDirectory() as tmp:
   button=call('read',tab=child)['controls'][0]['box']
   assert call('mouse',tab=child,x=button['x']+6,y=button['y']+6,action='click')['ok']
   assert call('read',tab=child)['title']=='native'
+  link=next(c for c in call('read',tab=child)['controls'] if c['label']=='Apply now')
+  assert call('click',tab=child,ref=link['ref'])['ok']
+  for _ in range(12):
+   time.sleep(.3)
+   opened=[x for x in call('tabs')['tabs'] if x['tab'] not in (tab,child)]
+   if opened:break
+  assert len(opened)==1 and opened[0]['group']==items[0]['group'],opened
+  popup=opened[0]['tab']
+  assert call('read',tab=popup)['controls'][0]['label']=='Email'
+  assert call('release',tab=popup)['released']
+  assert len(call('tabs')['tabs'])==2
+  assert 'error' in call('read',tab=popup)
+  assert call('activate',tab=child)['active']==child
   assert call('navigate',tab=child,url=url+'/application')['navigating']
   time.sleep(.5)
   assert call('read',tab=child)['controls'][0]['label']=='Email'
@@ -171,6 +185,7 @@ with tempfile.TemporaryDirectory() as tmp:
   assert 'error' in call('read',tab=extra)
   assert len(call('tabs')['tabs'])==2
   assert call('group_stop',tab=tab)['released']==2
+  assert call('tabs')['tabs']==[]
   assert 'error' in call('read',tab=child)
   time.sleep(.4)
   assert 'error' in call('read',tab=tab)

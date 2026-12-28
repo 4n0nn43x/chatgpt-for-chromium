@@ -1,4 +1,4 @@
-# Chatgpt for Chromium 3.1.0
+# Chatgpt for Chromium 3.2.0
 
 Extension locale indépendante pour Brave sous Linux. Le serveur MCP garde le nom brave-local. Le profil de navigation et les comptes connectés restent ceux de Brave.
 
@@ -22,7 +22,7 @@ L’installation enregistre un hôte de messagerie native pour Brave dans le com
 1. Dans brave://extensions, activer le mode développeur et recharger Chatgpt for Chromium. Pour une première installation, charger le dossier extension du projet comme extension non empaquetée.
 2. Accepter les permissions debugger et tabGroups. Le navigateur affiche une bannière pendant le débogage. La permission debugger est large. La restriction au groupe est appliquée par le code local.
 3. Relancer Codex. Depuis un onglet HTTP ou HTTPS ordinaire, non épinglé et hors groupe, utiliser Ctrl+Maj+Y ou cliquer sur l’icône puis sur « Partager cet onglet ». Le groupe bleu Codex apparaît. Le badge ON indique une connexion active.
-4. Demander à Codex d’utiliser brave-local. Son outil open peut créer et piloter de nouveaux onglets dans le groupe sans clic supplémentaire. Un onglet ouvert par un site ou ajouté manuellement n’est pas automatiquement approuvé.
+4. Demander à Codex d’utiliser brave-local. Son outil open peut créer et piloter de nouveaux onglets dans le groupe sans clic supplémentaire. Le panneau et la commande tabs synchronisent les pages HTTP(S) chargées dans le groupe actif, y compris les liens ouverts dans un nouvel onglet et les onglets ajoutés manuellement. Garde les pages privées hors du groupe. Pendant la session, un retrait individuel reste effectif jusqu’à un nouveau partage explicite de cet onglet. Après un rechargement de l’extension, retire les onglets privés du groupe avant de le réactiver. Le nom Codex seul ne donne aucun accès.
 5. Pour retirer un onglet, le sortir du groupe ou utiliser le raccourci. Pour libérer tout le groupe sans fermer les pages, demander group_stop. Après arrêt, le groupe peut rester visible. NO signale une page incompatible ou une autorisation manquante. ERR indique une déconnexion.
 
 ## Panneau latéral

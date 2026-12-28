@@ -51,7 +51,7 @@ function render(data){
   $('status').textContent=active?(data.readOnly?'Lecture seule':'Onglet partagé'):data.tabs.length?'Session en cours':'En attente';
   $('hero').classList.toggle('live',!!active);
   $('current').textContent=domain(data.site);
-  $('hint').textContent=active?(data.readOnly?'Codex peut lire et capturer cette page.':'Codex peut lire et modifier cette page.'):'Cet onglet reste privé tant que tu ne le partages pas.';
+  $('hint').textContent=active?(data.readOnly?'Codex peut lire et capturer cette page.':'Codex peut lire et modifier les pages web partagées du groupe.'):'Le partage inclut les pages web du groupe Codex, sauf les onglets retirés.';
   $('share').disabled=!data.active;
   $('share').replaceChildren(icon(active?'stop':'share'),active?'Retirer cet onglet':'Partager cet onglet');
   $('readonly').setAttribute('aria-checked',String(data.readOnly));

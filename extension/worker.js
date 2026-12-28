@@ -2,7 +2,8 @@ importScripts('groups.js','diagnostics.js','inspection.js','sidebar.js');
 const shared = new Map();
 let port;
 const badge = (tabId,text) => chrome.action.setBadgeText({tabId,text}).catch(()=>{});
-function release(id) {
+function release(id,exclude=true) {
+  if(exclude&&members.has(id))excluded.add(id);
   stopInspect(id);
   forget(id);
   shared.delete(id);
@@ -25,7 +26,8 @@ async function toggleShare(tab){
   port=p;
   p.onDisconnect.addListener(()=>{
     console.warn(chrome.runtime.lastError?.message||'Disconnected');
-    for(const id of shared.keys()){release(id);badge(id,'ERR');}
+    workGroups.clear();
+    for(const id of members.keys()){release(id,false);badge(id,'ERR');}
     shared.clear();
     port=null;
   });
@@ -41,7 +43,10 @@ async function toggleShare(tab){
   });
 }
 async function route({name,args}) {
-  if(name==='tabs') return {tabs:Array.from(shared,([tab,origin])=>({tab,origin,group:members.get(tab)}))};
+  if(name==='tabs'){
+    await syncGroups();
+    return {tabs:Array.from(shared,([tab,origin])=>({tab,origin,group:members.get(tab)}))};
+  }
   const tab=args.tab, origin=shared.get(tab);
   if(!origin) throw Error('Tab not shared');
   await ensureMember(tab);

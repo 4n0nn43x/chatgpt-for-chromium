@@ -1,5 +1,5 @@
-// Only a toolbar gesture or a deliberate open call can enrol a tab.
-// Group membership alone never grants access.
+// Only groups activated by the user in this session are eligible.
+const excluded = new Set();
 const members = new Map();
 const workGroups = new Map();
 
@@ -20,6 +20,7 @@ async function enrol(tab, existing) {
   }
   const id=await chrome.tabs.group({tabIds:[tab.id], ...(existing==null?{}:{groupId:existing})});
   workGroups.set(tab.windowId,id);
+  excluded.delete(tab.id);
   members.set(tab.id,id);
   if(chrome.tabGroups)await chrome.tabGroups.update(id,{title:'Codex',color:'blue'}).catch(()=>{});
   return id;
@@ -45,7 +46,37 @@ chrome.tabs.onUpdated.addListener((id,change)=>{
   if(members.has(id)&&change.groupId!==undefined&&members.get(id)!==change.groupId) release(id);
 });
 chrome.tabs.onDetached.addListener(id=>{if(members.has(id))release(id);});
-chrome.tabs.onRemoved.addListener(id=>{if(members.has(id))release(id);});
+chrome.tabs.onRemoved.addListener(id=>{
+  if(members.has(id))release(id);
+  excluded.delete(id);
+});
+
+// Both the panel and MCP refresh on demand, including target=_blank and noopener.
+async function syncGroups() {
+  for(const [windowId,groupId] of workGroups){
+    const tabs=await chrome.tabs.query({windowId,groupId});
+    for(const tab of tabs){
+      if(!port || workGroups.get(windowId)!==groupId)break;
+      const id=tab.id;
+      if(members.has(id)||excluded.has(id)||tab.incognito||tab.pinned||tab.status!=='complete')continue;
+      if(tab.url&&!originOf(tab.url))continue;
+      members.set(id,groupId);
+      try{
+        await inspect(id);
+        // Without the tabs permission Brave can omit tab.url.
+        const {frameTree}=await command(id,'Page.getFrameTree',{});
+        const site=originOf(frameTree.frame.url);
+        await ensureMember(id);
+        if(!site){release(id,false);continue;}
+        if(!port||workGroups.get(windowId)!==groupId)throw Error('Inactive group');
+        shared.set(id,site);
+        await badge(id,'ON');
+      }catch{
+        if(members.get(id)===groupId)release(id);
+      }
+    }
+  }
+}
 
 async function groupCommand(name,args) {
   const tab=await ensureMember(args.tab);
@@ -56,8 +87,9 @@ async function groupCommand(name,args) {
     return {released:tab.id};
   }
   if(name==='group_stop'){
+    workGroups.delete(tab.windowId);
     const ids=[...members.keys()].filter(id=>members.get(id)===group);
-    for(const id of ids)release(id);
+    for(const id of ids)release(id,false);
     return {released:ids.length};
   }
   if(name==='activate'){

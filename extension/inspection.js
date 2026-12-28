@@ -35,6 +35,10 @@ async function enable(tab,sid){
 async function inspect(tab){
   await ensureMember(tab);
   await chrome.debugger.attach({tabId:tab},'1.3');
+  if(!members.has(tab)){
+    await chrome.debugger.detach({tabId:tab}).catch(()=>{});
+    throw Error('Tab released during attach');
+  }
   sessions.set(tab,{logs:[],net:[],children:new Set(),worlds:new Map()});
   try{await enable(tab);}catch(e){stopInspect(tab);throw e;}
 }
