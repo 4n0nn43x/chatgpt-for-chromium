@@ -1,0 +1,25 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chatgpt for Chromium</title><link rel="icon" href="icons/48.png"><link rel="stylesheet" href="panel.css"></head>
+<body>
+<header><img width="39" height="39" src="icons/128.png" alt=""><div><strong>Chatgpt for Chromium</strong><small>Passerelle locale · v3.1</small></div><button id="theme" aria-label="Changer de thème" title="Changer de thème" class="icon"></button></header>
+<main>
+<section id="hero">
+<div class="row"><span id="status" role="status">Connexion…</span><span id="signal" aria-hidden="true"></span></div>
+<h1 id="current">Onglet actuel</h1>
+<p id="hint">Vérification du partage…</p>
+<button id="share" disabled>Partager cet onglet</button>
+</section>
+<div id="notice" role="alert" hidden></div>
+<div class="mode"><span id="shield"></span><div><b>Lecture seule</b><small>Bloquer les actions de Codex</small></div><button role="switch" id="readonly" aria-label="Lecture seule" aria-checked="false"></button></div>
+<nav aria-label="Vues"><button id="work" aria-pressed="true">Onglets <span id="count">0</span></button><button id="console" aria-pressed="false">Console</button><button id="network" aria-pressed="false">Réseau</button></nav>
+<section id="workview">
+<div class="row title"><h2>Groupe Codex</h2><button class="link" id="stop" disabled>Arrêter le groupe</button></div>
+<div id="tabs"></div>
+</section>
+<section id="logs" hidden>
+<div class="row title"><select id="source" aria-label="Onglet à inspecter"></select><button class="link" id="clear">Effacer les journaux</button></div>
+<input id="filter" placeholder="Filtrer les événements…" type="search" aria-label="Filtrer">
+<div id="entries"></div>
+</section>
+</main>
+<footer><span>Partager ou retirer</span><span><kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>Y</kbd></span></footer>
+<script src="panel.js"></script></body></html>

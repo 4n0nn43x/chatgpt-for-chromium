@@ -1,0 +1,55 @@
+{
+  "icons": {
+    "16": "icons/16.png",
+    "24": "icons/24.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "64": "icons/64.png",
+    "128": "icons/128.png",
+    "256": "icons/256.png"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "manifest_version": 3,
+  "name": "Chatgpt for Chromium",
+  "version": "3.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA550W5EwvNmoft0EJ6QmFq6AioCz5CPnnIQgieKf9DOfg3eZ3jLB/4re7TP7YGGt/5rDV3Xggbb4sSaajSUX4nVWACPqkouvoTTa9XIgJM+ZvgnAcFFbniWgldB7UczUNcRzM/f1+FLnxSyp1U3yuJ2rmkJ+JvDDndI3FhQT7deuO1WOJgJMTmcNdDW8RPZS7BK6zuKXdI/NQ7zXgsBjVkLEerQhNPeEphIZMZyufSFP0hbKACid1dplmyyICKW84ja9v0nxlqJbPHTbTqI58zMmVBwPCdUUsVR/MgQudcEPYy+09iyximsq5c8KvZpPYzsSRfuFQua2gBkHXs2in8QIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging",
+    "tabGroups",
+    "debugger",
+    "sidePanel"
+  ],
+  "action": {
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "64": "icons/64.png",
+      "128": "icons/128.png",
+      "256": "icons/256.png"
+    },
+    "default_title": "Chatgpt for Chromium \u00b7 Ouvrir le panneau"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "commands": {
+    "show-panel": {
+      "description": "Ouvrir le panneau",
+      "suggested_key": {
+        "default": "Ctrl+Shift+9"
+      }
+    },
+    "toggle-share": {
+      "description": "Partager ou lib\u00e9rer cet onglet",
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      }
+    }
+  }
+}

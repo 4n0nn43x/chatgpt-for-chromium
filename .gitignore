@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.approved/
+uploads/
+backup-*/
+origin
+documents.local
+.env*
+previews/*
+!previews/panel.png
+panel-*.png
+*.log
