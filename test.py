@@ -19,6 +19,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     <a target="_blank" rel="noopener" href="/application">Apply now</a>
     <script>console.error("work-test token=do-not-keep");fetch('/pixel?private=hidden')</script>""".encode())
    return
+  if self.path=='/resume':
+   self.wfile.write(b"""<title>CV</title><input autofocus oninput="document.title='typing'">
+   <button onclick="setTimeout(()=>location.href='about:blank',100)">Continue</button>""")
+   return
   if self.path=='/application':
    self.wfile.write(b"""<label>Email<input></label><input type=file accept=".txt" onchange="document.title=this.files[0].name;fetch('/attachment',{method:'POST',body:this.files[0]})">
    <button onclick="document.title='clicked'">Save</button>
@@ -71,6 +75,23 @@ with tempfile.TemporaryDirectory() as tmp:
   if not Path(bridge.SOCK).exists():
    print([l[:200] for l in Path(tmp+'/log').read_text().splitlines() if 'nkkklj' in l.lower() or 'native_messag' in l.lower()][-6:])
   tab=call('tabs')['tabs'][0]['tab']
+  assert 'error' in call('preview',tab=tab,token='expired',styles={'color':'red'})
+  if os.environ.get('RECONNECT_TEST'):
+   import socket,struct
+   with socket.socket(socket.AF_UNIX) as client:
+    client.connect(bridge.SOCK)
+    pid,uid,_=struct.unpack('3i',client.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))
+    assert uid==os.getuid() and str(Path('bridge.py').resolve()).encode() in Path(f'/proc/{pid}/cmdline').read_bytes().split(bytes([0]))
+    ancestor=pid
+    while ancestor>1 and ancestor!=p.pid:
+     ancestor=int(Path(f'/proc/{ancestor}/status').read_text().split('PPid:')[1].split()[0])
+    assert ancestor==p.pid
+    os.kill(pid,signal.SIGTERM)
+   for _ in range(20):
+    time.sleep(.3)
+    if call('tabs').get('tabs'):break
+   assert call('tabs')['tabs'][0]['tab']==tab
+   print('Native host reconnect verified',flush=True)
   if os.environ.get('PANEL_TEST'):
    call('navigate',tab=tab,url=url+'/workspace')
    time.sleep(1)
@@ -139,6 +160,10 @@ with tempfile.TemporaryDirectory() as tmp:
   time.sleep(1.2)
   items=call('tabs')['tabs']
   assert len(items)==2 and items[0]['group']==items[1]['group']
+  same=call('open',tab=tab,url=url+'/workspace')
+  assert same['reused'] and same['tab']==child
+  assert len(call('tabs')['tabs'])==2
+  assert call('activate',tab=child)['active']==child
   frames=call('frames',tab=child)['frames']
   print('Frames',frames)
   other=next(f for f in frames if 'localhost' in f['origin'])
@@ -178,9 +203,35 @@ with tempfile.TemporaryDirectory() as tmp:
   assert call('navigate',tab=child,url=url+'/application')['navigating']
   time.sleep(.5)
   assert call('read',tab=child)['controls'][0]['label']=='Email'
+  assert call('navigate',tab=child,url=url+'/resume')['navigating']
+  time.sleep(.7)
+  for code in (38,-38):xt.XTestFakeKeyEvent(d,abs(code),int(code>0),0)
+  x.XFlush(d);time.sleep(.4)
+  assert call('read',tab=child)['title']=='typing'
+  assert call('click',tab=child,ref=1)['ok']
+  time.sleep(.6)
+  assert 'error' in call('read',tab=child)
+  for code in (64,113,-113,-64):xt.XTestFakeKeyEvent(d,abs(code),int(code>0),0)
+  x.XFlush(d);time.sleep(1)
+  assert call('read',tab=child)['controls'][1]['label']=='Continue'
+  key();time.sleep(.5)
+  assert all(t['tab']!=child for t in call('tabs')['tabs'])
+  key();time.sleep(.7)
+  assert call('read',tab=child)['controls'][1]['label']=='Continue'
   assert call('clear_logs',tab=child)['cleared']
   assert call('console',tab=child)['entries']==[]
-  extra=call('open',tab=tab,url=url+'/application')['tab']
+  stale=call('open',tab=tab,foreground=True,url=url+'/workspace')['tab']
+  time.sleep(.8)
+  assert call('read',tab=stale)['title']==''
+  assert call('click',tab=stale,ref=0)['ok']
+  title=call('read',tab=stale)['title']
+  assert title and 'error' in call('close',tab=stale,title=title)
+  assert call('activate',tab=tab)['active']==tab
+  assert 'error' in call('close',tab=stale,title='wrong')
+  assert call('close',tab=stale,title=title)['closed']==stale
+  assert all(x['tab']!=stale for x in call('tabs')['tabs'])
+  extra=call('open',tab=tab,fresh=True,url=url+'/application')['tab']
+  assert extra!=child
   assert call('ungroup',tab=extra)['released']==extra
   assert 'error' in call('read',tab=extra)
   assert len(call('tabs')['tabs'])==2

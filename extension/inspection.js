@@ -23,9 +23,31 @@ async function command(tab,method,params={},sessionId){
 function stopInspect(tab){
   if(sessions.delete(tab))chrome.debugger.detach({tabId:tab}).catch(()=>{});
 }
-chrome.debugger.onDetach.addListener(({tabId})=>{
-  if(sessions.delete(tabId))release(tabId);
+chrome.debugger.onDetach.addListener(({tabId},reason)=>{
+  if(!sessions.delete(tabId))return;
+  if(reason!=='target_closed'||!shared.has(tabId))return release(tabId);
+  // The target can disappear before its tab. Never reconnect after user cancellation.
+  shared.set(tabId,null);
+  badge(tabId,'...');
 });
+const restoring=new Map();
+function restore(id){
+  if(!restoring.has(id)){
+    const task=inspect(id).then(async()=>{
+      const {frameTree}=await command(id,'Page.getFrameTree');
+      await ensureMember(id);
+      const site=originOf(frameTree.frame.url);
+      if(!site)throw Error('Page HTTP(S) indisponible.');
+      shared.set(id,site);
+      await badge(id,'ON');
+    }).catch(error=>{
+      stopInspect(id);
+      throw error;
+    }).finally(()=>restoring.delete(id));
+    restoring.set(id,task);
+  }
+  return restoring.get(id);
+}
 const auto={autoAttach:true,waitForDebuggerOnStart:false,flatten:true,filter:[{type:'iframe',exclude:false},{exclude:true}]};
 async function enable(tab,sid){
   for(const method of ['Page.enable','Runtime.enable','Network.enable','Log.enable'])
@@ -55,8 +77,11 @@ chrome.debugger.onEvent.addListener((source,method,p)=>{
     s.worlds.delete(p.frame.id);
     if(!source.sessionId&&!p.frame.parentId){
       const site=originOf(p.frame.url);
-      if(!site){release(id);return;}
+      if(!site&&p.frame.url!=='about:blank'&&!p.frame.unreachableUrl){release(id);return;}
+      if(!shared.has(id))return;
+      s.selection=null;
       shared.set(id,site);
+      badge(id,site?'ON':'...');
     }
   }
   if(method==='Network.responseReceived'||method==='Network.requestWillBeSent'){
@@ -126,11 +151,14 @@ async function pointer(tab,name,a){
   const send=(type,x,y,buttons,clickCount=0)=>command(tab,'Input.dispatchMouseEvent',
     {type,x,y,buttons,clickCount,button:buttons||clickCount?'left':'none'});
   let {x,y}=a;
+  const cursor=await inDocument(tab,'cursor',{x,y});
+  if(cursor.error||readOnly)throw Error(cursor.error||'Lecture seule');
   await send('mouseMoved',x,y,0);
   if(name==='drag'||['click','doubleClick'].includes(a.action)){
     for(let count=1;count<=(a.action==='doubleClick'?2:1);count++){
       await send('mousePressed',x,y,1,count);
       try{
+        if(name==='drag')await inDocument(tab,'cursor',{x:a.toX,y:a.toY,duration:260});
         if(name==='drag')for(let i=1;i<=16;i++){
           x=a.x+(a.toX-a.x)*i/16;y=a.y+(a.toY-a.y)*i/16;
           await send('mouseMoved',x,y,1);

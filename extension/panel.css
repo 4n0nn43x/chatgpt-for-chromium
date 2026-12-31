@@ -60,3 +60,9 @@ input{width:100%;margin-bottom:12px}
 footer{border:0;border-top:1px solid var(--line);font-size:11px;color:var(--muted);flex-wrap:wrap}
 kbd{padding:3px 5px;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
 @media(max-width:305px){main,header,footer{padding:10px}header strong{font-size:13px}.mode{gap:6px}.mode small{font-size:10px}nav{gap:4px}}
+#design{padding:12px;margin-bottom:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#pick,#submit{padding:9px 12px;border-radius:8px;background:var(--light);color:var(--accent)}
+#pick,#request{width:100%}
+#request{resize:vertical;font:inherit;padding:9px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;margin:8px 0}
+#design small{overflow-wrap:anywhere;margin-top:8px}
+#thread{min-width:0;flex:1}#submit:disabled{opacity:.55}

@@ -18,7 +18,7 @@ async function enrol(tab, existing) {
     if(prior.title!=='Codex')throw Error('Select an ungrouped tab');
     existing=tab.groupId;
   }
-  const id=await chrome.tabs.group({tabIds:[tab.id], ...(existing==null?{}:{groupId:existing})});
+  const id=tab.groupId===existing?existing:await chrome.tabs.group({tabIds:[tab.id], ...(existing==null?{}:{groupId:existing})});
   workGroups.set(tab.windowId,id);
   excluded.delete(tab.id);
   members.set(tab.id,id);
@@ -58,21 +58,18 @@ async function syncGroups() {
     for(const tab of tabs){
       if(!port || workGroups.get(windowId)!==groupId)break;
       const id=tab.id;
-      if(members.has(id)||excluded.has(id)||tab.incognito||tab.pinned||tab.status!=='complete')continue;
+      if(excluded.has(id)||tab.incognito||tab.pinned||tab.status!=='complete')continue;
+      if(members.has(id)){
+        if(shared.has(id)&&!sessions.has(id))await restore(id).catch(()=>{});
+        continue;
+      }
       if(tab.url&&!originOf(tab.url))continue;
       members.set(id,groupId);
       try{
-        await inspect(id);
-        // Without the tabs permission Brave can omit tab.url.
-        const {frameTree}=await command(id,'Page.getFrameTree',{});
-        const site=originOf(frameTree.frame.url);
-        await ensureMember(id);
-        if(!site){release(id,false);continue;}
+        await restore(id);
         if(!port||workGroups.get(windowId)!==groupId)throw Error('Inactive group');
-        shared.set(id,site);
-        await badge(id,'ON');
       }catch{
-        if(members.get(id)===groupId)release(id);
+        if(members.get(id)===groupId)release(id,false);
       }
     }
   }
@@ -98,14 +95,28 @@ async function groupCommand(name,args) {
   }
   if(name==='open'){
     const url=allowedURL(args.url);
+    const active=args.foreground===true;
+    if(args.fresh!==true){
+      for(const [id,site] of shared){
+        if(site!==url.origin||members.get(id)!==group)continue;
+        const tree=await command(id,'Page.getFrameTree',{}).catch(()=>null);
+        const frame=tree?.frameTree.frame;
+        if(!frame||frame.url+(frame.urlFragment||'')!==url.href)continue;
+        await ensureMember(tab.id);
+        const match=await ensureMember(id);
+        if(match.status!=='complete'||match.groupId!==group||!shared.has(id))continue;
+        if(active)await chrome.tabs.update(id,{active:true});
+        return {tab:id,group,requiresShare:false,reused:true};
+      }
+    }
     const child=await chrome.tabs.create({windowId:tab.windowId,active:false,url:'about:blank'});
     try {
       await ensureMember(tab.id);
       await enrol(child,group);
       await ensureMember(child.id);
       await startWork(child.id,url.origin);
-      await chrome.tabs.update(child.id,{url:url.href,active:true});
-      return {tab:child.id,group,requiresShare:false};
+      await chrome.tabs.update(child.id,{url:url.href,active});
+      return {tab:child.id,group,requiresShare:false,reused:false};
     } catch(e) {
       release(child.id);
       const current=await chrome.tabs.get(child.id).catch(()=>null);

@@ -48,10 +48,14 @@ function render(data){
   cache=fingerprint;
   state=data;selected=data.selected;
   const active=data.tabs.find(t=>t.active);
-  $('status').textContent=active?(data.readOnly?'Lecture seule':'Onglet partagé'):data.tabs.length?'Session en cours':'En attente';
+  $("design").hidden=!active?.site||data.readOnly;
+  if(pick?.tab!==active?.id||data.readOnly){pick=null;$("editor").hidden=true;}
+  $('status').textContent=data.tabs.length&&!data.connected?'Reconnexion…':active?(data.readOnly?'Lecture seule':'Onglet partagé'):data.tabs.length?'Session en cours':'En attente';
+  if(active&&!active.site)$('status').textContent='Partage en pause';
   $('hero').classList.toggle('live',!!active);
   $('current').textContent=domain(data.site);
   $('hint').textContent=active?(data.readOnly?'Codex peut lire et capturer cette page.':'Codex peut lire et modifier les pages web partagées du groupe.'):'Le partage inclut les pages web du groupe Codex, sauf les onglets retirés.';
+  if(active&&!active.site)$('hint').textContent='En attente d’une page web accessible dans ce groupe.';
   $('share').disabled=!data.active;
   $('share').replaceChildren(icon(active?'stop':'share'),active?'Retirer cet onglet':'Partager cet onglet');
   $('readonly').setAttribute('aria-checked',String(data.readOnly));
@@ -63,20 +67,21 @@ function render(data){
     const name=domain(t.site);
     const row=el('div',t.active?'tab active':'tab');
     const open=el('button','open'),tag=el('span','mark',name[0].toUpperCase());
-    const label=el('span','site',name);
-    label.append(el('small','',t.active?'Onglet actif':'Afficher l’onglet'));
+    const label=el('span','site',t.title||name);
+    open.title=t.title||name;
+    label.append(el('small','',t.title?name:'Onglet '+t.id));
     open.append(tag,label);open.onclick=()=>act('activate',t.id);
     const off=el('button','icon');off.append(icon('close'));
     off.title='Retirer '+name;off.setAttribute('aria-label',off.title);off.onclick=()=>act('release',t.id);
     row.append(open,off);$('tabs').append(row);
-    const option=el('option','',name+' · '+t.id);option.value=t.id;option.selected=t.id===selected;$('source').append(option);
+    const option=el('option','',(t.title||name)+' · '+t.id);option.value=t.id;option.selected=t.id===selected;$('source').append(option);
   }
   if(!data.tabs.length)$('tabs').append(empty('Aucun onglet partagé','Partage une page pour démarrer ton groupe de travail.'));
   $('source').hidden=!selected;$('clear').disabled=!selected;
   const filter=$('filter').value.toLowerCase();
   $('entries').replaceChildren();
   for(const item of [...data.entries].reverse()){
-    const status=item.level||item.status||item.method||(item.failed?'Échec':'—');
+    const status=item.level||item.status||item.method||(item.failed?'Échec':'…');
     const text=item.text||[item.type,item.origin].filter(Boolean).join(' · ');
     if(!(status+' '+text).toLowerCase().includes(filter))continue;
     const bad=item.failed||item.status>=400||['error','exception'].includes(item.level);
@@ -106,7 +111,74 @@ for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
 async function init(){
   win=Number(new URLSearchParams(location.search).get('window'))||(await chrome.windows.getCurrent()).id;
   await refresh();
-  setInterval(()=>{if(!document.hidden)refresh();},1200);
+  function schedule(){
+    setTimeout(async()=>{
+      if(!document.hidden)await refresh();
+      schedule();
+    },view==='work'?5000:1200);
+  }
+  schedule();
+  chrome.tabs.onActivated.addListener(()=>{if(!document.hidden)refresh();});
   document.addEventListener('visibilitychange',refresh);
 }
+let pick;
+$('pick').onclick=async()=>{
+  const tab=state.active;
+  $('pick').disabled=true;
+  $('pick').textContent='Clique sur la page · Échap pour annuler';
+  try{
+    notice();
+    const result=await send('pick',tab);
+    if(tab!==state.active||state.readOnly)return;
+    pick={tab,...result};
+    $('target').textContent=pick.selector+' · '+pick.size;
+    $('editor').hidden=false;
+    $('feedback').textContent='';
+    conversations();
+    $('request').focus();
+  }catch(e){notice(e.message);}
+  finally{$('pick').disabled=false;$('pick').textContent='Sélectionner un élément';}
+};
+async function conversations(){
+  const current=pick;
+  if(!current)return;
+  $('thread').replaceChildren(new Option('Choisir une conversation',''));
+  $('submit').disabled=true;
+  try{
+    const result=await send('threads',current.tab);
+    if(current!==pick)return;
+    if(result.error)throw Error(result.error);
+    for(const t of result.threads)
+      $('thread').add(new Option(t.project+' · '+t.id.slice(-8)+' · '+t.name,t.id));
+    $('feedback').textContent=result.threads.length?'Seules les conversations libres sont proposées.':'Ouvre une conversation Codex et attends la fin du tour.';
+  }catch(e){if(current===pick)notice(e.message);}
+}
+$('reload').onclick=conversations;
+$('thread').onchange=()=>{$('submit').disabled=!$('thread').value;};
+$('submit').onclick=async event=>{
+  const text=$('request').value.trim(),thread=$('thread').value;
+  if(!event.isTrusted||!pick||!thread||$('submit').disabled)return;
+  if(!text)return $('request').focus();
+  const current=pick;
+  $('submit').disabled=true;
+  $('thread').disabled=$('reload').disabled=true;
+  $('feedback').textContent='Envoi en cours…';
+  try{
+    const result=await send('send',current.tab,{token:current.token,text,thread});
+    if(!result?.sent)throw Error(result?.error||'Envoi incertain.');
+    if(current===pick){
+      $('feedback').textContent='Demande envoyée à Codex.';
+      if($('request').value.trim()===text)$('request').value='';
+    }
+  }catch(e){
+    if(current===pick)$('feedback').textContent=e.message+' Vérifie le fil puis sélectionne à nouveau.';
+  }finally{
+    $('thread').disabled=$('reload').disabled=false;
+  }
+};
+$('undo').onclick=async()=>{
+  if(!pick)return;
+  try{await send('undo',pick.tab,pick.token);$('feedback').textContent='Aperçu annulé.';}
+  catch(e){notice(e.message);}
+};
 init();

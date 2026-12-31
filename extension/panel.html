@@ -1,6 +1,6 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chatgpt for Chromium</title><link rel="icon" href="icons/48.png"><link rel="stylesheet" href="panel.css"></head>
 <body>
-<header><img width="39" height="39" src="icons/128.png" alt=""><div><strong>Chatgpt for Chromium</strong><small>Passerelle locale · v3.2</small></div><button id="theme" aria-label="Changer de thème" title="Changer de thème" class="icon"></button></header>
+<header><img width="39" height="39" src="icons/128.png" alt=""><div><strong>Chatgpt for Chromium</strong><small>Passerelle locale · v3.4.1</small></div><button id="theme" aria-label="Changer de thème" title="Changer de thème" class="icon"></button></header>
 <main>
 <section id="hero">
 <div class="row"><span id="status" role="status">Connexion…</span><span id="signal" aria-hidden="true"></span></div>
@@ -12,6 +12,15 @@
 <div class="mode"><span id="shield"></span><div><b>Lecture seule</b><small>Bloquer les actions de Codex</small></div><button role="switch" id="readonly" aria-label="Lecture seule" aria-checked="false"></button></div>
 <nav aria-label="Vues"><button id="work" aria-pressed="true">Onglets <span id="count">0</span></button><button id="console" aria-pressed="false">Console</button><button id="network" aria-pressed="false">Réseau</button></nav>
 <section id="workview">
+<div id="design" hidden>
+<button id="pick">Sélectionner un élément</button>
+<div id="editor" hidden>
+<small id="target"></small>
+<div class="row"><select id="thread" aria-label="Conversation Codex"></select><button class="link" id="reload">Actualiser</button></div>
+<textarea maxlength="2000" id="request" rows="3" aria-label="Modification souhaitée" placeholder="Ex. Agrandis le titre et passe-le en bleu"></textarea>
+<div class="row"><button id="submit" disabled>Envoyer à Codex</button><button class="link" id="undo">Annuler l’aperçu</button></div>
+<small id="feedback" role="status"></small>
+</div></div>
 <div class="row title"><h2>Groupe Codex</h2><button class="link" id="stop" disabled>Arrêter le groupe</button></div>
 <div id="tabs"></div>
 </section>
